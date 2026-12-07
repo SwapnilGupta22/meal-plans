@@ -1,0 +1,6 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // Council multi-agent decision framework.
+  // Select the "council-chair" agent to run a 3-judge council (feasibility, risk, value).
+  "default_agent": "council-chair"
+}
