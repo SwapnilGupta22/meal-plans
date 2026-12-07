@@ -33,6 +33,8 @@ MANUAL_SOURCE = {
 def _f(name, categories, dietary, *, kcal, protein, carbs, fat, fibre,
        servings, aliases=(), prep_type="homemade", prep_state="prepared",
        note=None):
+    serving_list = [{"name": serving_name, "grams": grams}
+                    for serving_name, grams in servings]
     return {
         "name": name,
         "aliases": list(aliases),
@@ -46,8 +48,8 @@ def _f(name, categories, dietary, *, kcal, protein, carbs, fat, fibre,
         "carbs_g_per_100g": carbs,
         "fat_g_per_100g": fat,
         "fibre_g_per_100g": fibre,
-        "default_serving_grams": servings[0][1] if servings else 100,
-        "servings": servings,
+        "default_serving_grams": serving_list[0]["grams"] if serving_list else 100,
+        "servings": serving_list,
         "note": note,
     }
 

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" role="img" aria-label="Diet Mixer">
+  <rect width="192" height="192" rx="42" fill="#f7f2ea"/>
+  <circle cx="96" cy="96" r="62" fill="#c94f2d"/>
+  <path d="M66 104c16 22 44 22 60 0" fill="none" stroke="#fff8f4" stroke-width="10" stroke-linecap="round"/>
+  <circle cx="76" cy="80" r="8" fill="#fff8f4"/>
+  <circle cx="116" cy="80" r="8" fill="#fff8f4"/>
+</svg>

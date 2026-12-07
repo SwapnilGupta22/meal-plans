@@ -1,0 +1,12 @@
+{
+  "name": "Diet Mixer",
+  "short_name": "DietMixer",
+  "description": "Household meal planning with personal portions and honest nutrition.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f7f2ea",
+  "theme_color": "#f7f2ea",
+  "icons": [
+    { "src": "/static/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
