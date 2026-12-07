@@ -902,6 +902,8 @@ def meal_food_adjust(req, plan_id, meal_id, planned_food_id):
         plan_service.adjust_portion(req.con, req.user_id, planned_food_id, req.first("grams"))
     except plan_service.PlanError as exc:
         meal = plan_service.get_meal(req.con, req.user_id, meal_id)
+        if not meal:
+            return Response(Handler._not_found(req.handler), 404)
         return Response(plan_views.meal_detail(req.session, meal, error=str(exc)), 400)
     return redirect_notice(f"/plans/{plan_id}/meals/{meal_id}", "Portion saved.")
 
@@ -924,6 +926,8 @@ def replace_food_submit(req, plan_id, meal_id, planned_food_id):
         plan_service.replace_food(req.con, req.user_id, planned_food_id, req.first("food_item_id"))
     except plan_service.PlanError as exc:
         data = plan_service.meal_alternatives(req.con, req.user_id, planned_food_id)
+        if not data:
+            return Response(Handler._not_found(req.handler), 404)
         return Response(plan_views.replace_view(req.session, data, error=str(exc)), 400)
     return redirect_notice(f"/plans/{plan_id}/meals/{meal_id}", "Food replaced. Other foods kept their portions.")
 
@@ -932,8 +936,21 @@ def replace_food_submit(req, plan_id, meal_id, planned_food_id):
 def meal_rebalance(req, plan_id, meal_id):
     if (r := _require(req)):
         return r
-    plan_service.rebalance_meal(req.con, req.user_id, meal_id)
+    if not plan_service.rebalance_meal(req.con, req.user_id, meal_id):
+        return Response(Handler._not_found(req.handler), 404)
     return redirect_notice(f"/plans/{plan_id}/meals/{meal_id}", "Meal rebalanced.")
+
+
+@route("POST", r"/plans/(?P<plan_id>[0-9a-f-]+)/rename")
+def plan_rename(req, plan_id):
+    if (r := _require(req)):
+        return r
+    name = (req.first("name") or "").strip()
+    if name:
+        req.con.execute("UPDATE meal_plans SET name = ?, updated_at = ? WHERE id = ? AND user_id = ?",
+                        (name[:120], db.now_iso(), plan_id, req.user_id))
+        req.con.commit()
+    return redirect_notice(f"/plans/{plan_id}", "Plan renamed.")
 
 
 # ---------------------------------------------------------------------------

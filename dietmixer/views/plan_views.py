@@ -115,13 +115,24 @@ def plan_detail(session, plan, notice=None) -> str:
 </section>""")
     content = f"""
 {ui.page_header(plan['name'],
-                f"{plan['profile_name']} · {plan['start_date']} · {plan['duration_days']} days · revision {plan['current_plan_revision']}",
+                f"{ui.e(plan['profile_name'])} · {ui.e(plan['start_date'])} · {ui.e(plan['duration_days'])} days · revision {ui.e(plan['current_plan_revision'])}",
                 ''.join(actions))}
 <div class="card tight">
   <p class="small muted mb0">Calories shown are estimates. The <strong>planning buffer</strong> is a conservative
   assumption used to build the plan - it is not a claim that the meal contains that many calories.
   The saved food values are never inflated.</p>
 </div>
+<details class="card tight">
+  <summary>Rename this plan</summary>
+  <form method="post" action="/plans/{ui.e(plan['id'])}/rename" class="row">
+    {ui.csrf_field(session)}
+    <div class="field" style="flex:1;margin:0">
+      <label for="plan-name">Plan name</label>
+      <input id="plan-name" name="name" value="{ui.e(plan['name'])}" maxlength="120">
+    </div>
+    {ui.button("Rename", "ghost")}
+  </form>
+</details>
 {''.join(days_html)}"""
     return ui.layout(plan['name'], content, session, active="plan", notice=notice)
 

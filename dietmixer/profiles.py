@@ -86,12 +86,14 @@ def compute_targets(form: dict) -> dict:
         value = _float(form.get(form_name))
         if value is not None:
             overrides[field] = value
-    mode = form.get("target_mode") or "auto"
-    if mode == "manual" and overrides:
+    # Any explicitly entered target wins, even if the mode select still says
+    # "auto": silently ignoring numbers the user typed would be a trap.
+    if overrides:
         merged = targets.apply_manual_targets(estimate, overrides)
     else:
         merged = dict(estimate)
     merged["overrides"] = overrides
+    merged["effective_mode"] = "manual" if overrides else (form.get("target_mode") or "auto")
     return merged
 
 
@@ -148,7 +150,7 @@ def create_profile(con, user_id, form: dict) -> str:
          form.get("dietary_preference") or "non_vegetarian",
          (form.get("health_notes") or "").strip() or None,
          1 if (form.get("health_notes") or "").strip() else 0,
-         form.get("target_mode") or "auto",
+         computed.get("effective_mode") or "auto",
          cols["bmr_kcal"], cols["tdee_kcal"], cols["energy_target_kcal"],
          cols["protein_target_g"], cols["fat_target_g"], cols["carbs_target_g"],
          cols["fibre_target_g"], cols["target_overrides"], _target_explanation(computed),
@@ -190,7 +192,7 @@ def update_profile(con, user_id, profile_id, form: dict) -> bool:
          form.get("dietary_preference") or "non_vegetarian",
          (form.get("health_notes") or "").strip() or None,
          1 if (form.get("health_notes") or "").strip() else 0,
-         form.get("target_mode") or "auto",
+         computed.get("effective_mode") or "auto",
          cols["bmr_kcal"], cols["tdee_kcal"], cols["energy_target_kcal"],
          cols["protein_target_g"], cols["fat_target_g"], cols["carbs_target_g"],
          cols["fibre_target_g"], cols["target_overrides"], _target_explanation(computed),

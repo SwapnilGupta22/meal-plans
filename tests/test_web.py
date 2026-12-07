@@ -144,7 +144,7 @@ class WebFlowTests(unittest.TestCase):
     def test_full_acceptance_flow_and_isolation(self):
         alice = self.new_client()
         email_a = self.signup(alice)
-        person_a = self.create_person(alice, "Meera")
+        person_a = self.create_person(alice, "Meera", dietary_preference="ovo_vegetarian")
 
         # Targets were estimated from the profile.
         _, body, _ = alice.get(f"/people/{person_a}")
@@ -157,10 +157,19 @@ class WebFlowTests(unittest.TestCase):
         self.approve_next(alice, "Boiled egg", kcal="155", protein="13", carbs="1.1",
                           fat="11", fibre="0", dietary="ovo_vegetarian",
                           serving_name="piece", serving_grams="50")
+        self.add_food_text(alice, "curd and roti")
+        self.approve_next(alice, "Curd", kcal="60", protein="3.5", carbs="4.7",
+                          fat="3.3", fibre="0", categories=("breakfast", "lunch", "dinner", "snacks"),
+                          serving_name="cup", serving_grams="200")
+        self.approve_next(alice, "Roti", kcal="265", protein="8.5", carbs="45",
+                          fat="5.5", fibre="5.5", categories=("breakfast", "lunch", "dinner"),
+                          serving_name="piece", serving_grams="40")
 
         _, foods_page, _ = alice.get("/foods")
         self.assertIn("Vegetable poha", foods_page)
         self.assertIn("Boiled egg", foods_page)
+        self.assertIn("Curd", foods_page)
+        self.assertIn("Roti", foods_page)
 
         plan_a = self.make_full_plan(alice, person_a, days=3)
         _, plan_page, _ = alice.get(f"/plans/{plan_a}")
@@ -206,25 +215,25 @@ class WebFlowTests(unittest.TestCase):
         self.assertIsNotNone(replace_match)
         _, replace_page, _ = alice.get(replace_match.group(1))
         replace_form = re.search(
-            r'action="([^"]+/replace)"[^>]*>\s*<input type="hidden" name="food_item_id" value="([0-9a-f-]+)"',
-            replace_page, re.S)
-        if replace_form:
-            target = re.search(r"/foods/([0-9a-f-]+)/replace", replace_form.group(1)).group(1)
-            con = sqlite3.connect(self.db_path)
-            con.row_factory = sqlite3.Row
-            before = {r["id"]: (r["food_item_id"], r["quantity_grams"]) for r in con.execute(
-                "SELECT id, food_item_id, quantity_grams FROM planned_foods WHERE id != ?", (target,))}
-            con.close()
-            status, body, url = alice.post(replace_form.group(1),
-                                           {"food_item_id": replace_form.group(2)})
-            self.assertEqual(status, 200, body[:400])
-            self.assertIn("Food replaced", body)
-            con = sqlite3.connect(self.db_path)
-            con.row_factory = sqlite3.Row
-            after = {r["id"]: (r["food_item_id"], r["quantity_grams"]) for r in con.execute(
-                "SELECT id, food_item_id, quantity_grams FROM planned_foods WHERE id != ?", (target,))}
-            con.close()
-            self.assertEqual(before, after, "replacing one food changed other foods")
+            r'action="([^"]+/replace)"[\s\S]*?name="food_item_id" value="([0-9a-f-]+)"',
+            replace_page)
+        self.assertIsNotNone(replace_form, "expected at least one alternative for the meal")
+        target = re.search(r"/foods/([0-9a-f-]+)/replace", replace_form.group(1)).group(1)
+        con = sqlite3.connect(self.db_path)
+        con.row_factory = sqlite3.Row
+        before = {r["id"]: (r["food_item_id"], r["quantity_grams"]) for r in con.execute(
+            "SELECT id, food_item_id, quantity_grams FROM planned_foods WHERE id != ?", (target,))}
+        con.close()
+        status, body, url = alice.post(replace_form.group(1),
+                                       {"food_item_id": replace_form.group(2)})
+        self.assertEqual(status, 200, body[:400])
+        self.assertIn("Food replaced", body)
+        con = sqlite3.connect(self.db_path)
+        con.row_factory = sqlite3.Row
+        after = {r["id"]: (r["food_item_id"], r["quantity_grams"]) for r in con.execute(
+            "SELECT id, food_item_id, quantity_grams FROM planned_foods WHERE id != ?", (target,))}
+        con.close()
+        self.assertEqual(before, after, "replacing one food changed other foods")
 
         # A second person gets different targets from the same library.
         person_b = self.create_person(alice, "Arjun", sex="male", age="24",
@@ -259,6 +268,78 @@ class WebFlowTests(unittest.TestCase):
         anonymous = self.new_client()
         _, _, url = anonymous.get("/plans")
         self.assertIn("/login", url)
+
+    def test_secondary_pages_grocery_rename_login_and_cross_account_mutation(self):
+        client = self.new_client()
+        email = self.signup(client)
+        person = self.create_person(client, "Kavya", dietary_preference="non_vegetarian")
+        self.add_food_text(client, "khichdi and curd")
+        self.approve_next(client, "Khichdi", kcal="130", protein="4.5", carbs="21",
+                          fat="3.5", fibre="2.5", categories=("lunch", "dinner"),
+                          serving_name="bowl", serving_grams="250")
+        self.approve_next(client, "Curd", kcal="60", protein="3.5", carbs="4.7",
+                          fat="3.3", fibre="0", categories=("breakfast", "lunch", "dinner", "snacks"),
+                          serving_name="cup", serving_grams="200")
+        plan = self.make_full_plan(client, person, days=5)
+
+        # Secondary pages render.
+        for path in (f"/people/{person}/edit", "/plans", "/settings", f"/plans/{plan}/grocery"):
+            status, body, _ = client.get(path)
+            self.assertEqual(status, 200, f"{path}: {body[:300]}")
+
+        # Food detail page + ingredient metadata.
+        _, foods_page, _ = client.get("/foods")
+        food_ids = re.findall(r'href="/foods/([0-9a-f-]{36})"', foods_page)
+        self.assertGreaterEqual(len(food_ids), 2)
+        status, food_page, _ = client.get(f"/foods/{food_ids[0]}")
+        self.assertEqual(status, 200)
+        self.assertIn("Nutrition (per 100 g)", food_page)
+        status, _, _ = client.post(f"/foods/{food_ids[0]}/ingredients",
+                                  {"ingredient_name": "Rice", "quantity": "100", "unit": "g"})
+        self.assertEqual(status, 200)
+
+        # Grocery generation aggregates the optional ingredient.
+        status, grocery_page, _ = client.post(f"/plans/{plan}/grocery/generate", {})
+        self.assertEqual(status, 200)
+        self.assertIn("Rice", grocery_page)
+        item_match = re.search(rf'action="/plans/{plan}/grocery/([0-9a-f-]+)/toggle"', grocery_page)
+        self.assertIsNotNone(item_match)
+        status, grocery_page, _ = client.post(
+            f"/plans/{plan}/grocery/{item_match.group(1)}/toggle", {})
+        self.assertEqual(status, 200)
+        self.assertIn("Uncheck", grocery_page)
+
+        # Plan rename.
+        status, body, _ = client.post(f"/plans/{plan}/rename", {"name": "Renamed week"})
+        self.assertEqual(status, 200)
+        self.assertIn("Renamed week", body)
+
+        # Log out, then sign back in.
+        status, body, url = client.post("/logout", {})
+        self.assertIn("/login", url)
+        status, body, url = client.post("/login", {"email": email, "password": "correct-horse"})
+        self.assertEqual(status, 200)
+        self.assertEqual(urllib.parse.urlsplit(url).path, "/")
+
+        # A second account cannot mutate the first account's planned food.
+        _, plan_page, _ = client.get(f"/plans/{plan}")
+        meal_url = re.search(rf'href="(/plans/{plan}/meals/[0-9a-f-]+)"', plan_page).group(1)
+        _, meal_page, _ = client.get(meal_url)
+        adjust_action = re.search(r'action="([^"]+/adjust)"', meal_page).group(1)
+        pf_id = re.search(r"/foods/([0-9a-f-]+)/adjust", adjust_action).group(1)
+        con = sqlite3.connect(self.db_path)
+        grams_before = con.execute("SELECT quantity_grams FROM planned_foods WHERE id = ?",
+                                   (pf_id,)).fetchone()[0]
+        con.close()
+        attacker = self.new_client()
+        self.signup(attacker)
+        status, body, _ = attacker.post(adjust_action, {"grams": "999"})
+        self.assertEqual(status, 404, body[:300])
+        con = sqlite3.connect(self.db_path)
+        grams_after = con.execute("SELECT quantity_grams FROM planned_foods WHERE id = ?",
+                                  (pf_id,)).fetchone()[0]
+        con.close()
+        self.assertEqual(grams_before, grams_after)
 
 
 if __name__ == "__main__":
