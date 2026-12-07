@@ -17,6 +17,7 @@ This folder is the pre-code deliverable set for the Diet Mixer MVP. It maps to t
 | 10 | MVP roadmap | `07-roadmap-qa-launch.md` |
 | 11 | Success metrics | `01-prd.md` §11, `07-roadmap-qa-launch.md` §7 |
 | 12 | Technical & product risks | `02-open-questions-risks.md` §3 |
+| — | MVP implementation record (stack ruling, tests, limitations) | `08-mvp-implementation.md` |
 
 ## Working name
 
@@ -32,6 +33,7 @@ This folder is the pre-code deliverable set for the Diet Mixer MVP. It maps to t
 
 ## Status
 
-Discovery draft. No application code has been written yet. Decisions marked
-**BLOCKING** in `02-open-questions-risks.md` should be resolved before implementation
-increments that depend on them.
+**MVP implemented** on Stack B (Python 3.14 stdlib + SQLite + server-rendered UI), as a
+provisional, reversible local build. See `08-mvp-implementation.md` for what was built,
+the acceptance-scenario evidence and the known limitations. Production deployment and
+nutrition-data licensing remain open decisions (`02-open-questions-risks.md`).

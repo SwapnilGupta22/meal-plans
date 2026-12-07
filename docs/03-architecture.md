@@ -2,6 +2,11 @@
 
 **Status:** Recommendation for review. Q1 in `02-open-questions-risks.md` decides between the primary and the cloud alternative.
 
+> **Implementation note (2026-12-08):** the council ruled for **Stack B** for the local
+> MVP - Python 3.14 standard library, SQLite, server-rendered HTML/vanilla JS. This
+> document remains the target architecture for a future Next.js/Postgres deployment.
+> The delivered MVP is recorded in `08-mvp-implementation.md`.
+
 ---
 
 ## 1. Summary

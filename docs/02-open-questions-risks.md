@@ -122,7 +122,7 @@ Record decisions here with date and owner.
 
 | # | Decision | Choice | Date | Owner |
 |---|---|---|---|---|
-| D1 | Deployment model | Pending (recommend self-hosted/SQLite) | — | User |
-| D2 | AI provider | Pending (recommend adapter + no-key fallback) | — | User |
-| D3 | Voice scope | Pending (recommend browser STT only) | — | User |
-| D4 | Nutrition seed data | Pending (recommend curated + manual) | — | User |
+| D1 | Deployment model | Local/self-hosted MVP: Python 3.14 stdlib + SQLite (Stack B), provisional. Production deployment deferred. | 2026-12-08 | Council |
+| D2 | AI provider | No provider in the MVP (no key in this environment). Deterministic parser only; AI adapter boundary documented. | 2026-12-08 | Council |
+| D3 | Voice scope | Browser Web Speech API as progressive enhancement only; text always works. | 2026-12-08 | Council |
+| D4 | Nutrition seed data | Bundled composite estimates explicitly labelled `estimated` + manual entry. IFCT/INDB licensing still pending. | 2026-12-08 | Council |
