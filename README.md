@@ -1,49 +1,60 @@
-# Council Multi-Agent Decision Framework
+# Diet Mixer
 
-A small OpenCode multi-agent framework for making non-trivial decisions with an independent 3-judge council and a chair who synthesizes the final ruling.
+A household meal-planning web app for people who cook for others. Build a personal
+library of the foods you actually eat, define the people you plan for, and generate
+flexible 3/5/7-day meal plans with **individual portions** for each person.
 
-## Agents
+It is deliberately **not** a calorie tracker or food diary. Nutrition exists to make
+planning and portion decisions better - honestly labelled, never treated as exact.
 
-- `council-chair` (primary): Frames the decision packet, convenes the judges in parallel, compares verdicts, runs a focused rebuttal only when needed, and issues the final ruling.
-- `council/feasibility` (subagent): Evaluates technical/practical feasibility, effort, dependencies, sequencing, reversibility, and operational fit.
-- `council/risk` (subagent): Evaluates failure modes, security/safety/privacy/data integrity, reliability, blast radius/rollback, unknowns, and hard blockers.
-- `council/value` (subagent): Evaluates user/problem fit, impact vs. effort, scope discipline, and measurable success criteria.
+## Quick start
 
-## How it works
+Requirements: Python 3.11+ (developed on 3.14), no third-party packages.
 
-1. **Frame the decision packet** – the chair clarifies the decision, constraints, options (including "do nothing" when relevant), success criteria, evidence, and missing evidence.
-2. **Independent round (parallel)** – the chair sends the identical packet to all 3 judges as separate subagent runs with fresh context. Judges do not see each other's outputs.
-3. **Compare** – the chair identifies consensus, disagreements, hard blockers, and key uncertainties, separating evidence from assumptions.
-4. **Rebuttal (only if needed)** – if there is a material conflict or a hard blocker, the chair runs one follow-up round with only the conflicted judge(s), quoting the specific disagreement to rebut/resolve.
-5. **Final ruling** – the chair synthesizes a decision, preserves dissent, and lists conditions/next steps.
-
-## Usage
-
-Start OpenCode in this directory and select the `council-chair` agent (or set it as default in `opencode.jsonc`), then describe the decision:
-
-```text
-Use council-chair. Decision: Should we migrate our job queue from cron scripts to a managed queue service?
-Context: ...
-Options: ...
+```bash
+python3 run.py
 ```
 
-Or ask the default agent to delegate:
+Open <http://127.0.0.1:8000>. The database (`data/dietmixer.db`) is created on first run.
 
-```text
-Use the council-chair agent to evaluate this decision: <your decision>
+Optional demo household:
+
+```bash
+python3 scripts/demo_data.py    # demo@example.com / demo-password
 ```
 
-## Design notes
+## Tests
 
-- **Independence:** judges run as separate subagents (fresh context) and receive the same packet.
-- **Evidence over opinion:** judges must cite evidence, label assumptions/unknowns, and never fabricate.
-- **Safety:** any `HARD BLOCKER` blocks approval until resolved or explicitly accepted with mitigation.
-- **Maturity:** prefer the smallest reversible option that meets the success criteria; make tradeoffs explicit.
+```bash
+python3 -m unittest discover -s tests -v
+```
 
-## Files
+45 tests: pure engine/target invariants plus HTTP-level acceptance, CSRF and
+two-account isolation tests against a real server and SQLite database.
 
-- `opencode.jsonc` – project config (default agent, agent permissions wiring)
-- `.opencode/agents/council-chair.md` – chair/orchestrator agent
-- `.opencode/agents/council/feasibility.md` – feasibility judge
-- `.opencode/agents/council/risk.md` – risk judge
-- `.opencode/agents/council/value.md` – value judge
+## What works
+
+- Email/password accounts, isolated data, multiple person profiles per account
+- Prepared-food library: categories, dietary type, prep type/state, allergens +
+  reviewed flag, tags, favourites, serving presets, search/filters
+- Text food entry (multi-item, voice progressive enhancement), per-item review
+- Nutrition per 100 g with source, confidence, overrides and revision history
+- Individual energy/protein/fat/carb/fibre targets (Mifflin-St Jeor + activity + goal,
+  manual overrides) and planning settings
+- Personalised 3/5/7-day plans, per-person gram portions, serving equivalents
+- Alternatives, single-food replacement with isolated recalculation, portion edits,
+  meal rebalance
+- The 20% calorie uncertainty allowance inside planning only - never in saved or
+  displayed food values
+- Grocery list from optional ingredients; PWA manifest and static-asset caching
+
+## Documentation
+
+Start with [docs/README.md](docs/README.md). The MVP implementation record is
+[docs/08-mvp-implementation.md](docs/08-mvp-implementation.md).
+
+## Decision framework
+
+This workspace also contains an OpenCode council setup (`.opencode/agents/`,
+`opencode.jsonc`) used to make non-trivial product and stack decisions. The MVP stack
+was chosen by that council; see `docs/08-mvp-implementation.md`.

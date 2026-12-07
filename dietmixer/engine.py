@@ -624,4 +624,5 @@ def serving_equivalent(grams: float, servings) -> str | None:
     count = grams / weight
     if count >= 1.5:
         return f"about {count:.0f} {name}s ({grams:.0f} g)"
-    return f"about {count:.1f} {name} ({grams:.0f} g)"
+    plural = "" if abs(count - 1) < 0.05 else "s"
+    return f"about {count:.1f} {name}{plural} ({grams:.0f} g)"

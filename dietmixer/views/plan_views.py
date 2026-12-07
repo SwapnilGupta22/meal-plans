@@ -162,7 +162,7 @@ def meal_detail(session, meal, notice=None, error=None) -> str:
       {ui.confidence_badge(nutrition.get('confidence'))}</div>
     <span class="grams">{ui.fmt(food['quantity_grams'])} g</span>
   </div>
-  <div class="nutrition-line">{f'about {ui.e(food["serving_equivalent"])} · ' if food.get('serving_equivalent') else ''}
+  <div class="nutrition-line">{f'{ui.e(food["serving_equivalent"])} · ' if food.get('serving_equivalent') else ''}
     ~{ui.fmt((nutrition.get('calories') or 0) * food['quantity_grams'] / 100)} kcal ·
     P {ui.fmt((nutrition.get('protein') or 0) * food['quantity_grams'] / 100, 1)} g ·
     Fibre {ui.fmt((nutrition.get('fibre') or 0) * food['quantity_grams'] / 100, 1)} g
