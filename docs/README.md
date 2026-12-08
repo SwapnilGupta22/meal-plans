@@ -18,6 +18,7 @@ This folder is the pre-code deliverable set for the Diet Mixer MVP. It maps to t
 | 11 | Success metrics | `01-prd.md` §11, `07-roadmap-qa-launch.md` §7 |
 | 12 | Technical & product risks | `02-open-questions-risks.md` §3 |
 | — | MVP implementation record (stack ruling, tests, limitations) | `08-mvp-implementation.md` |
+| — | Design system (tokens, states, motion, skill provenance) | `09-design-system.md` |
 
 ## Working name
 
