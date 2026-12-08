@@ -158,21 +158,49 @@ def button(label, kind="primary", *, name=None, value=None, attrs="") -> str:
 
 
 NAV = (
-    ("plan", "Plan", "/", "◐"),
-    ("foods", "Foods", "/foods", "◒"),
-    ("people", "People", "/people", "◉"),
-    ("more", "More", "/settings", "⋯"),
+    ("plan", "Plan", "/"),
+    ("foods", "Foods", "/foods"),
+    ("people", "People", "/people"),
+    ("more", "More", "/settings"),
 )
+
+# One consistent icon family: 24px viewBox, 1.8 stroke, round caps, currentColor.
+NAV_ICONS = {
+    "plan": (
+        '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" '
+        'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+        '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/>'
+        '<path d="M8 3v4M16 3v4M3.5 10h17M8 14.5h3.5"/></svg>'
+    ),
+    "foods": (
+        '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" '
+        'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+        '<path d="M4 11.5h16a8 8 0 0 1-16 0Z"/><path d="M9 7c0-1.4 1-1.8 1-3M13.5 7c0-1.4 1-1.8 1-3"/>'
+        '<path d="M3 20.5h18"/></svg>'
+    ),
+    "people": (
+        '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" '
+        'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+        '<circle cx="9" cy="8" r="3.2"/><path d="M3.2 20c0-3.6 2.6-6 5.8-6s5.8 2.4 5.8 6"/>'
+        '<circle cx="17.2" cy="9.2" r="2.3"/><path d="M16.4 14.2c2.7.1 4.4 2.1 4.4 5.8"/></svg>'
+    ),
+    "more": (
+        '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">'
+        '<circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/>'
+        '<circle cx="19" cy="12" r="1.8"/></svg>'
+    ),
+}
 
 
 def layout(title, content, session=None, active="plan", notice=None) -> str:
     nav_desktop = []
     nav_mobile = []
     if session:
-        for key, label, href, glyph in NAV:
+        for key, label, href in NAV:
             cls = " active" if key == active else ""
-            nav_desktop.append(f'<a class="nav-link{cls}" href="{href}"><span aria-hidden="true">{glyph}</span> {e(label)}</a>')
-            nav_mobile.append(f'<a class="tab{cls}" href="{href}"><span aria-hidden="true">{glyph}</span><span>{e(label)}</span></a>')
+            icon = NAV_ICONS[key]
+            nav_desktop.append(f'<a class="nav-link{cls}" href="{href}">{icon} <span>{e(label)}</span></a>')
+            nav_mobile.append(f'<a class="tab{cls}" href="{href}">{icon}<span>{e(label)}</span></a>')
     tabbar = (f'<nav class="tabbar" aria-label="Main">{"".join(nav_mobile)}</nav>'
               if session else "")
     user_block = ""
